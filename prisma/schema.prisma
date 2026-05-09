@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        Int        @id @default(autoincrement())
+  name      String     @db.NVarChar(120)
+  email     String     @unique @db.NVarChar(255)
+  password  String     @db.NVarChar(255)
+  role      String     @default("USER") @db.NVarChar(20)
+  ratings   Rating[]
+  reviews   Review[]
+  watchlist Watchlist[]
+  sessions  Session[]
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+}
+
+model Movie {
+  id              Int          @id @default(autoincrement())
+  title           String       @db.NVarChar(255)
+  description     String       @db.NVarChar(Max)
+  posterUrl       String       @db.NVarChar(512)
+  releaseYear     Int
+  durationMinutes Int
+  country         String       @db.NVarChar(120)
+  language        String       @db.NVarChar(120)
+  director        String       @db.NVarChar(120)
+  ratings         Rating[]
+  reviews         Review[]
+  watchlist       Watchlist[]
+  movieGenres     MovieGenre[]
+  movieActors     MovieActor[]
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+}
+
+model Genre {
+  id          Int         @id @default(autoincrement())
+  name        String      @unique @db.NVarChar(80)
+  movieGenres MovieGenre[]
+}
+
+model MovieGenre {
+  movieId Int
+  genreId Int
+  movie   Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  genre   Genre @relation(fields: [genreId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, genreId])
+  @@index([genreId])
+}
+
+model Actor {
+  id          Int          @id @default(autoincrement())
+  name        String       @db.NVarChar(120)
+  imageUrl    String?      @db.NVarChar(512)
+  movieActors MovieActor[]
+
+  @@unique([name])
+}
+
+model MovieActor {
+  movieId Int
+  actorId Int
+  movie   Movie @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  actor   Actor @relation(fields: [actorId], references: [id], onDelete: Cascade)
+
+  @@id([movieId, actorId])
+  @@index([actorId])
+}
+
+model Rating {
+  id        Int      @id @default(autoincrement())
+  value     Int
+  userId    Int
+  movieId   Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([userId, movieId])
+  @@index([movieId])
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  content   String   @db.NVarChar(Max)
+  userId    Int
+  movieId   Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([movieId])
+}
+
+model Watchlist {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  movieId   Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  movie     Movie    @relation(fields: [movieId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([userId, movieId])
+  @@index([movieId])
+}
+
+model Session {
+  id        String   @id @db.NVarChar(64)
+  tokenHash String   @unique @db.NVarChar(128)
+  userId    Int
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}
+

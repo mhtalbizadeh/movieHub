@@ -1,0 +1,96 @@
+erDiagram
+    User {
+        INT id PK
+        NVARCHAR name
+        NVARCHAR email UK
+        NVARCHAR password
+        NVARCHAR role
+        DATETIME createdAt
+        DATETIME updatedAt
+    }
+
+    Movie {
+        INT id PK
+        NVARCHAR title
+        NVARCHAR description
+        NVARCHAR posterUrl
+        INT releaseYear
+        INT durationMinutes
+        NVARCHAR country
+        NVARCHAR language
+        NVARCHAR director
+        DATETIME createdAt
+        DATETIME updatedAt
+    }
+
+    Genre {
+        INT id PK
+        NVARCHAR name UK
+    }
+
+    MovieGenre {
+        INT movieId PK,FK
+        INT genreId PK,FK
+    }
+
+    Actor {
+        INT id PK
+        NVARCHAR name UK
+        NVARCHAR imageUrl
+    }
+
+    MovieActor {
+        INT movieId PK,FK
+        INT actorId PK,FK
+    }
+
+    Rating {
+        INT id PK
+        INT value
+        INT userId FK
+        INT movieId FK
+        DATETIME createdAt
+        DATETIME updatedAt
+    }
+
+    Review {
+        INT id PK
+        NVARCHAR content
+        INT userId FK
+        INT movieId FK
+        DATETIME createdAt
+        DATETIME updatedAt
+    }
+
+    Watchlist {
+        INT id PK
+        INT userId FK
+        INT movieId FK
+        DATETIME createdAt
+    }
+
+    Session {
+        NVARCHAR id PK
+        NVARCHAR tokenHash UK
+        INT userId FK
+        DATETIME expiresAt
+        DATETIME revokedAt
+        DATETIME createdAt
+    }
+
+    User ||--o{ Rating : "rates"
+    Movie ||--o{ Rating : "receives"
+
+    User ||--o{ Review : "writes"
+    Movie ||--o{ Review : "has"
+
+    User ||--o{ Watchlist : "stores"
+    Movie ||--o{ Watchlist : "appears_in"
+
+    Movie ||--o{ MovieGenre : "categorized_by"
+    Genre ||--o{ MovieGenre : "contains"
+
+    Movie ||--o{ MovieActor : "features"
+    Actor ||--o{ MovieActor : "plays_in"
+
+    User ||--o{ Session : "owns"

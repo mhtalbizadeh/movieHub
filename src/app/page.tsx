@@ -1,65 +1,162 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Search } from "lucide-react";
+import { MovieGrid } from "@/components/movies/MovieGrid";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import type { MovieCardType } from "@/types";
+
+async function fetchMovies(query: string) {
+  const response = await fetch(`/api/movies?${query}`, { cache: "no-store" });
+  const payload = (await response.json()) as { movies: MovieCardType[] };
+  return payload.movies ?? [];
+}
+
+export default function HomePage() {
+  const router = useRouter();
+  const [search, setSearch] = useState("");
+  const [featuredMovies, setFeaturedMovies] = useState<MovieCardType[]>([]);
+  const [popularMovies, setPopularMovies] = useState<MovieCardType[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+
+    async function loadHomeData() {
+      try {
+        const [featured, popular] = await Promise.all([
+          fetchMovies("sort=newest&take=4"),
+          fetchMovies("sort=highestRated&take=8"),
+        ]);
+
+        if (!active) return;
+        setFeaturedMovies(featured);
+        setPopularMovies(popular);
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
+      }
+    }
+
+    loadHomeData();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const heroBackgroundMovie = useMemo(() => featuredMovies[0] ?? popularMovies[0], [featuredMovies, popularMovies]);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+    <div className="space-y-14">
+      <section className="relative overflow-hidden rounded-3xl border border-slate-800 bg-gradient-to-br from-slate-900 via-slate-900 to-cyan-950/40 px-6 py-14 sm:px-10 lg:px-14">
+        {heroBackgroundMovie && (
+          <>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={`${heroBackgroundMovie.posterUrl}?auto=format&fit=crop&w=1600&q=80`}
+              alt={heroBackgroundMovie.title}
+              className="absolute inset-0 h-full w-full object-cover opacity-20"
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <div className="absolute inset-0 bg-gradient-to-r from-slate-950/90 via-slate-900/80 to-transparent" />
+          </>
+        )}
+
+        <div className="relative max-w-3xl space-y-6">
+          <Badge className="bg-cyan-400/15 text-cyan-200">پلتفرم کشف فیلم</Badge>
+          <h1 className="text-3xl font-bold leading-tight text-white sm:text-5xl">
+            فیلم‌ها را کشف کنید، امتیاز بدهید و نقد بنویسید.
+          </h1>
+          <p className="max-w-2xl text-sm text-slate-300 sm:text-base">
+            فیلم‌های پرطرفدار را مرور کنید، جزئیات را ببینید، به واچ‌لیست اضافه کنید و نظر خود را ثبت کنید.
+          </p>
+
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              const query = search.trim();
+              router.push(query ? `/movies?search=${encodeURIComponent(query)}` : "/movies");
+            }}
+            className="flex flex-col gap-3 sm:flex-row"
           >
-            Documentation
-          </a>
+            <div className="relative w-full">
+              <Search className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Input
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="جستجوی فیلم، کارگردان یا ژانر..."
+                className="h-11 border-slate-700/90 bg-slate-900/80 pr-10"
+              />
+            </div>
+            <Button type="submit" size="lg" className="min-w-[140px]">
+              جستجو
+            </Button>
+          </form>
+
+          <div className="flex flex-wrap items-center gap-3 text-sm text-slate-300">
+            <span>دسترسی سریع:</span>
+            <Link href="/movies?sort=highestRated" className="rounded-full border border-slate-700 px-3 py-1 hover:border-cyan-400 hover:text-cyan-200">
+              بالاترین امتیاز
+            </Link>
+            <Link href="/movies?sort=newest" className="rounded-full border border-slate-700 px-3 py-1 hover:border-cyan-400 hover:text-cyan-200">
+              جدیدترین‌ها
+            </Link>
+          </div>
         </div>
-      </main>
+      </section>
+
+      <section className="space-y-5">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-semibold text-slate-100">فیلم‌های ویژه</h2>
+            <p className="text-sm text-slate-400">انتخاب‌های برگزیده با بازخورد بالا.</p>
+          </div>
+          <Link href="/movies" className="inline-flex items-center gap-1 text-sm font-medium text-cyan-300 hover:text-cyan-200">
+            مشاهده همه
+            <ArrowLeft className="h-4 w-4" />
+          </Link>
+        </div>
+
+        {loading ? (
+          <Card>
+            <CardContent className="p-10 text-center text-sm text-slate-400">در حال بارگذاری فیلم‌های ویژه...</CardContent>
+          </Card>
+        ) : (
+          <MovieGrid movies={featuredMovies} emptyMessage="هنوز فیلم ویژه‌ای موجود نیست." />
+        )}
+      </section>
+
+      <section className="space-y-5">
+        <div>
+          <h2 className="text-2xl font-semibold text-slate-100">محبوب‌ترین‌های این لحظه</h2>
+          <p className="text-sm text-slate-400">فیلم‌هایی با بالاترین امتیاز از نگاه کاربران.</p>
+        </div>
+
+        {loading ? (
+          <Card>
+            <CardContent className="p-10 text-center text-sm text-slate-400">در حال بارگذاری فیلم‌های محبوب...</CardContent>
+          </Card>
+        ) : (
+          <MovieGrid movies={popularMovies} emptyMessage="فیلم‌های محبوب در این بخش نمایش داده می‌شوند." />
+        )}
+      </section>
+
+      <section className="rounded-3xl border border-slate-800 bg-gradient-to-r from-slate-900 to-slate-800/70 p-8 text-center sm:p-10">
+        <h3 className="text-2xl font-semibold text-slate-100">آماده مرور کل آرشیو هستید؟</h3>
+        <p className="mx-auto mt-3 max-w-2xl text-sm text-slate-400">
+          همه فیلم‌ها را ببینید، با فیلترهای هوشمند جستجو کنید و واچ‌لیست شخصی خود را بسازید.
+        </p>
+        <Button asChild className="mt-6" size="lg">
+          <Link href="/movies">مرور همه فیلم‌ها</Link>
+        </Button>
+      </section>
     </div>
   );
 }
+
